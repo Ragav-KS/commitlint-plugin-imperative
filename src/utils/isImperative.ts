@@ -5,7 +5,6 @@ type IsImperativeResult =
   | { isImperative: false; reason: string };
 
 const leadingWord = /^([a-z]+(?:-[a-z]+)*)(?=$|[\s,.!?])/i;
-const politePrefix = /^please(?:\s*,\s*|\s+)/i;
 const negativePrefix = /^(?:do\s+not|don['’]t)(?:\s+|$)/i;
 const commonAdverbs = /^(?:always|never|only|just|then)\s+/i;
 
@@ -55,8 +54,7 @@ const ambiguousSubjects = new Set([
 const statusPredicate =
   /^(?:fails?|failed|pass(?:es|ed)?|succeed(?:s|ed)?|starts?|started|stops?|stopped|ends?|ended|begins?|began|finish(?:es|ed)?|completes?|completed|crash(?:es|ed)?|breaks?|broke|works?|worked|regress(?:es|ed)?|remains?|remained|applied|cancelled|canceled|merged|reverted)(?:[.!]*$|\s+(?:again|already|today|yesterday|successfully|now|on|in|after|before|during|with|without)(?:\b|$))/i;
 
-function removeCommandModifiers(text: string): string {
-  let rest = text.replace(politePrefix, '');
+function removeCommandModifiers(rest: string): string {
   // Only remove modifiers before the command; don't look for a verb elsewhere in the subject.
   for (;;) {
     const next = rest.replace(negativePrefix, '').replace(commonAdverbs, '');
@@ -90,7 +88,8 @@ export function isImperative(
 
   if (!text) return fail('The subject may not be empty.');
   if (text.endsWith('?')) return fail('Use a command rather than a question.');
-  if (!first) return fail('Start the subject with a base-form verb.');
+  if (!first || first === 'please')
+    return fail('Start the subject with a base-form verb.');
   if (/^(?:do|have)\s+(?:you|we|they)\b/i.test(command)) {
     return fail('Use a command rather than a question.');
   }

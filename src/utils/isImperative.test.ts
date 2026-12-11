@@ -61,9 +61,7 @@ const commands = [
   'update failed tests',
   'apply the fix',
   'pass the flag',
-  // Leading politeness, adverbs and negative commands.
-  'please fix parser',
-  'Please, fix parser',
+  // Leading adverbs and negative commands.
   'do not publish secrets',
   "don't pin the patch",
   'don’t publish snapshots',
@@ -142,6 +140,8 @@ const nonCommands = [
   'update the dependency?',
   'the parser crashes, fix it',
   'please',
+  'please fix parser',
+  'Please, fix parser',
   "don't",
   'do not',
   'never',

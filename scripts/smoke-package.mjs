@@ -71,6 +71,7 @@ export default {
     [true, 'feat: implement user authentication'],
     [true, 'fix: patch security vulnerability'],
     [true, 'chore: do not skip validation'],
+    [false, 'fix: please fix parser'],
     [false, 'fix: build is broken'],
     [false, 'fix: update failed'],
     [false, 'feat: fixes the parser'],
