@@ -1,5 +1,15 @@
 # Change Log
 
+## [1.2.0](https://github.com/Ragav-KS/commitlint-plugin-imperative/compare/v1.1.1...v1.2.0) (2026-12-11)
+
+### Features
+
+- improve imperative detection and refresh dependencies ([#63](https://github.com/Ragav-KS/commitlint-plugin-imperative/issues/63)) ([3e07be7](https://github.com/Ragav-KS/commitlint-plugin-imperative/commit/3e07be73e48dfc1e6bcae099489d31407fffc105)), closes [#46](https://github.com/Ragav-KS/commitlint-plugin-imperative/issues/46) [#56](https://github.com/Ragav-KS/commitlint-plugin-imperative/issues/56) [#57](https://github.com/Ragav-KS/commitlint-plugin-imperative/issues/57) [#58](https://github.com/Ragav-KS/commitlint-plugin-imperative/issues/58) [#59](https://github.com/Ragav-KS/commitlint-plugin-imperative/issues/59) [#60](https://github.com/Ragav-KS/commitlint-plugin-imperative/issues/60) [#61](https://github.com/Ragav-KS/commitlint-plugin-imperative/issues/61)
+
+### Continuous Integration
+
+- configure npm trusted publishing ([#62](https://github.com/Ragav-KS/commitlint-plugin-imperative/issues/62)) ([69ff7a5](https://github.com/Ragav-KS/commitlint-plugin-imperative/commit/69ff7a501a0521ed4bb275584dac87e77f7e0f5e))
+
 ### [1.1.1](https://github.com/Ragav-KS/commitlint-plugin-imperative/compare/v1.1.0...v1.1.1) (2026-06-03)
 
 ### Tests
