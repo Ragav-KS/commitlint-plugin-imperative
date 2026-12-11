@@ -94,6 +94,9 @@ export function isImperative(
   if (/^(?:do|have)\s+(?:you|we|they)\b/i.test(command)) {
     return fail('Use a command rather than a question.');
   }
+  if (/^(?:need|want)\s+to\s/i.test(command)) {
+    return fail('Use the command itself rather than describing an intention.');
+  }
 
   const phrase = nlp(command);
   const firstTerm = phrase.terms().first();
@@ -101,10 +104,10 @@ export function isImperative(
   const rest = command.slice(first.length).trimStart();
 
   if (
-    (firstTerm.has('#Noun') &&
+    ((firstTerm.has('#Noun') || ambiguousSubjects.has(first)) &&
       (secondTerm.has('#Copula') ||
         secondTerm.has('#Auxiliary') ||
-        secondTerm.has('#Modal'))) ||
+        (secondTerm.has('#Modal') && phrase.terms().eq(2).has('#Verb')))) ||
     (ambiguousSubjects.has(first) && statusPredicate.test(rest))
   ) {
     return fail('Use a command rather than a statement about what happened.');
