@@ -2,9 +2,17 @@ name: Tag and Release
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/npm-release-request.json']
+
+concurrency:
+  group: npm-release-${{ github.repository }}
+  cancel-in-progress: false
 
 jobs:
   bump-version:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.actor == 'Ragav-KS')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -12,6 +20,29 @@ jobs:
       output-sha: ${{ steps.latest-sha.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Validate the release request
+        if: github.event_name == 'push'
+        env:
+          BASE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$BASE_SHA"
+          test "$(jq -er '.reviewedMainSha' .github/npm-release-request.json)" = "$BASE_SHA"
+          while IFS= read -r file; do
+            case "$file" in
+              .github/npm-release-request.json) ;;
+              .github/workflows/tag-and-release.yml)
+                # Only the initial setup may include the workflow itself.
+                if git cat-file -e "$BASE_SHA:.github/npm-release-request.json" 2>/dev/null; then
+                  exit 1
+                fi
+                ;;
+              *) echo "Unexpected file in release request: $file"; exit 1 ;;
+            esac
+          done < <(git diff --name-only "$BASE_SHA" HEAD)
 
       - uses: actions/setup-node@v6
         with:
@@ -77,6 +108,9 @@ jobs:
 
       - name: Build package
         run: npm run build
+
+      - name: Test package
+        run: npm test -- --run
 
       - name: Create package artifact
         run: npm pack
