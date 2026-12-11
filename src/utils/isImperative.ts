@@ -1,133 +1,139 @@
 import nlp from 'compromise';
 
 type IsImperativeResult =
-  | {
-      isImperative: true;
-    }
-  | {
-      isImperative: false;
-      reason: string;
-    };
+  | { isImperative: true }
+  | { isImperative: false; reason: string };
 
-// Common imperative verbs used in commit messages
-const COMMON_IMPERATIVE_VERBS = new Set([
-  'add',
-  'fix',
-  'remove',
-  'update',
-  'create',
-  'delete',
-  'implement',
-  'refactor',
-  'optimize',
-  'improve',
-  'bump',
-  'merge',
-  'revert',
-  'replace',
-  'run',
-  'stop',
-  'patch',
-  'release',
-  'build',
-  'deploy',
+const leadingWord = /^([a-z]+(?:-[a-z]+)*)(?=$|[\s,.!?])/i;
+const negativePrefix = /^(?:do\s+not|don['’]t)(?:\s+|$)/i;
+const commonAdverbs = /^(?:always|never|only|just|then)\s+/i;
+
+// A few base verbs common in commit subjects that Compromise may tag only as nouns or adjectives.
+const technicalVerbs = new Set([
+  'cache',
+  'close',
+  'debug',
+  'lint',
+  'mock',
+  'pin',
+  'rebase',
+  'render',
+  'retry',
+  'sanitize',
+  'skip',
+  'stub',
+  'sync',
+  'type-check',
+  'uncache',
+  'unpin',
+  'unzip',
+  'vendor',
 ]);
+
+// These words can describe a thing as well as instructing someone to do it.
+const ambiguousSubjects = new Set([
+  'build',
+  'check',
+  'deploy',
+  'download',
+  'export',
+  'fix',
+  'import',
+  'merge',
+  'patch',
+  'process',
+  'release',
+  'request',
+  'run',
+  'test',
+  'update',
+  'upgrade',
+  'upload',
+  'work',
+]);
+const statusPredicate =
+  /^(?:fails?|failed|pass(?:es|ed)?|succeed(?:s|ed)?|starts?|started|stops?|stopped|ends?|ended|begins?|began|finish(?:es|ed)?|completes?|completed|crash(?:es|ed)?|breaks?|broke|works?|worked|regress(?:es|ed)?|remains?|remained|applied|cancelled|canceled|merged|reverted)(?:[.!]*$|\s+(?:again|already|today|yesterday|successfully|now|on|in|after|before|during|with|without)(?:\b|$))/i;
+
+function removeCommandModifiers(rest: string): string {
+  // Only remove modifiers before the command; don't look for a verb elsewhere in the subject.
+  for (;;) {
+    const next = rest.replace(negativePrefix, '').replace(commonAdverbs, '');
+    if (next !== rest) {
+      rest = next;
+      continue;
+    }
+    const word = leadingWord.exec(rest)?.[1];
+    if (word && /ly$/i.test(word) && nlp(word).has('#Adverb')) {
+      const tail = rest.slice(word.length).trimStart();
+      if (tail && tail !== rest) {
+        rest = tail;
+        continue;
+      }
+    }
+    return rest;
+  }
+}
 
 export function isImperative(
   sentence: string,
   debug: boolean = false,
 ): IsImperativeResult {
-  const doc = nlp(sentence);
+  const text = sentence.trim();
+  const command = removeCommandModifiers(text);
+  const first = leadingWord.exec(command)?.[1]?.toLowerCase();
+  const fail = (reason: string): IsImperativeResult => {
+    if (debug) console.log('[imperative-subject]', reason);
+    return { isImperative: false, reason };
+  };
 
-  if (debug) {
-    console.log('Original sentence:', sentence);
-    console.log(
-      'All terms:',
-      doc.terms().map((t) => t.text()),
-    );
+  if (!text) return fail('The subject may not be empty.');
+  if (text.endsWith('?')) return fail('Use a command rather than a question.');
+  if (!first || first === 'please')
+    return fail('Start the subject with a base-form verb.');
+  if (/^(?:do|have)\s+(?:you|we|they)\b/i.test(command)) {
+    return fail('Use a command rather than a question.');
+  }
+  if (/^(?:need|want)\s+to\s/i.test(command)) {
+    return fail('Use the command itself rather than describing an intention.');
   }
 
-  const firstTerm = doc.terms().first();
-  if (!firstTerm.found) {
-    return {
-      isImperative: false,
-      reason: 'No terms found in sentence.',
-    };
-  }
+  const phrase = nlp(command);
+  const firstTerm = phrase.terms().first();
+  const secondTerm = phrase.terms().eq(1);
+  const rest = command.slice(first.length).trimStart();
 
-  const firstTermText = firstTerm.text().toLowerCase().trim();
-
-  const secondTerm = doc.terms().eq(1);
-
-  // Do not reinterpret a noun subject in a statement as a command.
   if (
-    firstTerm.has('#Noun') &&
-    (secondTerm.has('#Copula') || secondTerm.has('#Auxiliary'))
+    ((firstTerm.has('#Noun') || ambiguousSubjects.has(first)) &&
+      (secondTerm.has('#Copula') ||
+        secondTerm.has('#Auxiliary') ||
+        (secondTerm.has('#Modal') && phrase.terms().eq(2).has('#Verb')))) ||
+    (ambiguousSubjects.has(first) && statusPredicate.test(rest))
   ) {
-    return {
-      isImperative: false,
-      reason: 'The sentence starts with a noun subject.',
-    };
+    return fail('Use a command rather than a statement about what happened.');
   }
 
-  // Check 1: Direct NLP imperative detection (highest priority)
-  if (doc.verbs().isImperative().found) {
-    if (debug) {
-      console.log('✓ Detected as imperative by NLP');
-    }
+  // Tag the verb in isolation as well as in context. Context alone can tag "tests"
+  // as a present-tense verb or "implement" as a noun in "implement user auth".
+  const word = nlp(first);
+  const isolatedVerb = word.verbs();
+  const baseVerb =
+    isolatedVerb.found &&
+    !word.has('#Modal') &&
+    isolatedVerb.toInfinitive().text('normal') === first;
+
+  const contextualBase =
+    firstTerm.text('normal') === first &&
+    !firstTerm.has('#Modal') &&
+    !firstTerm.has('#Gerund') &&
+    !firstTerm.has('#PastTense') &&
+    (firstTerm.has('#Infinitive') || firstTerm.has('#Imperative'));
+
+  if (baseVerb || contextualBase || technicalVerbs.has(first)) {
+    if (debug) console.log('[imperative-subject] Base-form command:', first);
     return { isImperative: true };
   }
 
-  // Check 2: Try adding "the" after the first term if not present
-  if (secondTerm.found && secondTerm.text().toLowerCase() !== 'the') {
-    const sentenceWithThe = `${firstTermText} the ${sentence.substring(firstTermText.length).trim()}`;
-    const docWithThe = nlp(sentenceWithThe);
-
-    if (debug) {
-      console.log('Trying with "the":', sentenceWithThe);
-      console.log(
-        'Terms with "the":',
-        docWithThe.terms().map((t) => t.text()),
-      );
-    }
-
-    if (docWithThe.verbs().isImperative().found) {
-      if (debug) {
-        console.log('✓ Detected as imperative with "the" added');
-      }
-      return { isImperative: true };
-    }
-  }
-
-  // Check 3: Check if first term is a verb in present tense
-  const isFirstTermVerb = firstTerm.has('#Verb');
-  const isFirstTermPresentTense = firstTerm.has('#PresentTense');
-
-  if (isFirstTermVerb && isFirstTermPresentTense) {
-    if (debug) {
-      console.log('✓ Detected as verb in present tense');
-    }
-    return { isImperative: true };
-  }
-
-  // Check 4: Check against common imperative verbs (lowest priority)
-  if (COMMON_IMPERATIVE_VERBS.has(firstTermText)) {
-    if (debug) {
-      console.log('✓ Detected as common imperative verb');
-    }
-    return { isImperative: true };
-  }
-
-  // Not imperative
-  if (isFirstTermVerb) {
-    return {
-      isImperative: false,
-      reason: 'The first verb term must be in present tense.',
-    };
-  } else {
-    return {
-      isImperative: false,
-      reason: 'The first term is not a verb.',
-    };
-  }
+  return fail(
+    'Start the subject with a base-form verb, such as "add" instead of "added".',
+  );
 }

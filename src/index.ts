@@ -1,6 +1,6 @@
-import { Plugin } from '@commitlint/types';
-import { imperativeSubjectRule } from './rules';
-export { isImperative } from './utils/isImperative';
+import type { Plugin } from '@commitlint/types';
+import { imperativeSubjectRule } from './rules.js';
+export { isImperative } from './utils/isImperative.js';
 
 const plugin = {
   rules: {
