@@ -15,20 +15,24 @@ This plugin uses NLP tools instead of relying on simple checks to achieve greate
 npm install -D @ragav-ks/commitlint-plugin-imperative
 ```
 
-And then, in your commitlint config:
+Use the installed package in your `commitlint.config.ts` (or omit the type import and `satisfies` in a `.mjs` config):
 
 ```ts
-{
-    plugins: ["@ngx-devs/commitlint-plugin-imperative"],
-    rules: {
-        "imperative-subject": [2, "always", ]
-    }
-}
+import type { UserConfig } from '@commitlint/types';
+import imperative from '@ragav-ks/commitlint-plugin-imperative';
+
+export default {
+  extends: ['@commitlint/config-conventional'],
+  plugins: [imperative],
+  rules: { 'imperative-subject': [2, 'always'] },
+} satisfies UserConfig;
 ```
 
 # Usage
 
-Commitlint automatically checks for the subject to be in imperative mood.
+The rule checks the subject after the Conventional Commit prefix. Lead with a base-form verb: `fix parser`, not `fixed parser`, `fixes parser`, or `fixing parser`. Negative commands such as `do not skip validation` also pass. A description such as `build failed` or a question such as `can you fix the parser?` does not.
+
+This is a heuristic for short English commit subjects, not a full grammar checker. Some two-word phrases are ambiguous: prefer a more explicit verb and object if a subject is hard to read as a command.
 
 Sample commit messages that has a valid subject:
 

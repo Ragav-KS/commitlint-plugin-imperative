@@ -25,10 +25,13 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Build
         run: npm run build
 
       - name: Run unit tests
-        run: npm test
+        run: npm test -- --run
+
+      - name: Test the packed npm plugin
+        run: npm run test:package
