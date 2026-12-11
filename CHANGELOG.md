@@ -1,5 +1,11 @@
 # Change Log
 
+### [1.2.1](https://github.com/Ragav-KS/commitlint-plugin-imperative/compare/v1.2.0...v1.2.1) (2026-12-11)
+
+### Bug Fixes
+
+- enforce imperative commit subjects and test the packed plugin ([#65](https://github.com/Ragav-KS/commitlint-plugin-imperative/issues/65)) ([3e459ff](https://github.com/Ragav-KS/commitlint-plugin-imperative/commit/3e459ff2553802227abd88eca1754036a1b9aefe))
+
 ## [1.2.0](https://github.com/Ragav-KS/commitlint-plugin-imperative/compare/v1.1.1...v1.2.0) (2026-12-11)
 
 ### Features
